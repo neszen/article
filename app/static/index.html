@@ -3,98 +3,86 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Article Search</title>
-<style>
-  * { box-sizing: border-box; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; background: #f5f6f8; color: #1f2328; }
-  .wrap { max-width: 820px; margin: 0 auto; padding: 40px 20px; }
-  h1 { margin: 0 0 4px; font-size: 28px; }
-  .sub { color: #656d76; margin: 0 0 28px; }
-  .search { display: flex; gap: 8px; }
-  .search input { flex: 1; padding: 14px 16px; font-size: 17px; border: 1px solid #d0d7de; border-radius: 10px; outline: none; }
-  .search input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px #2563eb22; }
-  button { padding: 12px 20px; font-size: 15px; border: 0; border-radius: 10px; background: #2563eb; color: #fff; cursor: pointer; }
-  button:hover { background: #1d4ed8; }
-  button.secondary { background: #e7ebf0; color: #1f2328; }
-  .meta { margin: 18px 0 10px; color: #656d76; font-size: 14px; }
-  .card { background: #fff; border: 1px solid #e3e6ea; border-radius: 12px; padding: 16px 18px; margin-bottom: 12px; }
-  .card h3 { margin: 0 0 6px; font-size: 17px; }
-  .card p { margin: 0; color: #424a53; line-height: 1.5; font-size: 15px; }
-  mark { background: #fde68a; padding: 0 2px; border-radius: 3px; }
-  .empty { text-align: center; padding: 40px 20px; color: #656d76; background: #fff; border: 1px dashed #d0d7de; border-radius: 12px; }
-  .empty b { display: block; font-size: 18px; color: #1f2328; margin-bottom: 6px; }
-  details { margin-top: 36px; background: #fff; border: 1px solid #e3e6ea; border-radius: 12px; padding: 14px 18px; }
-  summary { cursor: pointer; font-weight: 600; }
-  form { display: grid; gap: 10px; margin-top: 14px; }
-  form input, form textarea { padding: 10px 12px; font-size: 15px; border: 1px solid #d0d7de; border-radius: 8px; font-family: inherit; }
-  form textarea { min-height: 90px; resize: vertical; }
-  .toast { color: #15803d; font-size: 14px; }
-</style>
+<title>The Daily Read</title>
+<link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-<div class="wrap">
-  <h1>📰 Article Search</h1>
-  <p class="sub">Keyword search: finds an article only when the exact words you type are in it.</p>
+<nav class="nav"><div class="nav-in">
+  <a class="logo" href="/">The Daily<span>.</span>Read</a>
+  <div class="nav-links"><a href="/">Home</a><a href="#write">Write</a><a href="/docs" target="_blank">API Docs</a></div>
+</div></nav>
 
-  <div class="search">
-    <input id="q" placeholder="Search articles..." autofocus>
-    <button onclick="search()">Search</button>
-    <button class="secondary" onclick="showAll()">Show all</button>
+<header class="hero">
+  <h1>Stories worth reading</h1>
+  <p>Practical guides on health, money, food, travel and more.</p>
+  <div class="search-box">
+    <div class="search">
+      <input id="q" placeholder="Search articles…" autofocus>
+      <button onclick="search()">Search</button>
+    </div>
+    <div class="mode-hint" id="hint"></div>
   </div>
+</header>
 
-  <div class="meta" id="meta"></div>
+<main class="main">
+  <div class="meta"><h2 id="heading">Latest articles</h2><a id="clear" onclick="showAll()" hidden>✕ Clear search</a></div>
   <div id="results"></div>
 
-  <details>
-    <summary>➕ Add a new article</summary>
+  <details class="write" id="write">
+    <summary>✍️ Write a new article</summary>
     <form onsubmit="addArticle(event)">
       <input id="title" placeholder="Title" required>
-      <textarea id="content" placeholder="Content" required></textarea>
-      <div><button type="submit">Save article</button> <span class="toast" id="toast"></span></div>
+      <div class="row">
+        <input id="category" placeholder="Category (e.g. Health)" value="General">
+        <input id="author" placeholder="Author" value="Guest Writer">
+      </div>
+      <textarea id="content" placeholder="Write your article… (blank line = new paragraph)" required></textarea>
+      <div><button class="btn" type="submit">Publish</button><span class="toast" id="toast"></span></div>
     </form>
   </details>
-</div>
+</main>
+<footer>The Daily Read · Semantic Search demo with FastAPI + PostgreSQL</footer>
 
+<script src="/static/common.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
+let mode = "keyword";
+const HINTS = {
+  keyword: "Keyword search finds an article only when the exact words you type are in it.",
+  semantic: "Semantic search finds articles by meaning, even when the words are different.",
+};
 
-function escapeHtml(s) {
-  return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
-
-function highlight(text, q) {
-  const safe = escapeHtml(text);
-  if (!q) return safe;
-  const re = new RegExp("(" + escapeHtml(q).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi");
-  return safe.replace(re, "<mark>$1</mark>");
+function setMode(m) {
+  mode = m;
+  $("hint").textContent = HINTS[m];
+  if ($("q").value.trim()) search();
 }
 
 function render(articles, q) {
   if (!articles.length) {
-    $("results").innerHTML = `<div class="empty"><b>No articles found 😕</b>Nothing contains the exact text “${escapeHtml(q)}”.</div>`;
+    $("results").innerHTML = `<div class="empty"><b>No articles found</b>${
+      mode === "keyword" ? `No article contains the exact text “${escapeHtml(q)}”.` : "No article is close enough in meaning."}</div>`;
     return;
   }
-  $("results").innerHTML = articles.map(a => `
-    <div class="card">
-      <h3>${highlight(a.title, q)}</h3>
-      <p>${highlight(a.content, q)}</p>
-    </div>`).join("");
+  $("results").innerHTML = `<div class="grid">${articles.map(a => cardHtml(a, q)).join("")}</div>`;
 }
 
 async function search() {
   const q = $("q").value.trim();
   if (!q) return showAll();
-  const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
-  const data = await res.json();
-  $("meta").textContent = `${data.count} result(s) for “${q}”`;
-  render(data.results, q);
+  const url = mode === "semantic" ? "/api/search/semantic" : "/api/search";
+  const data = await (await fetch(`${url}?q=${encodeURIComponent(q)}`)).json();
+  const articles = mode === "semantic" ? data.results.map(r => ({ ...r.article, score: r.score })) : data.results;
+  $("heading").textContent = `${data.count} result${data.count === 1 ? "" : "s"} for “${q}”`;
+  $("clear").hidden = false;
+  render(articles, mode === "keyword" ? q : "");
 }
 
 async function showAll() {
   $("q").value = "";
-  const res = await fetch("/api/articles");
-  const data = await res.json();
-  $("meta").textContent = `All articles (${data.length})`;
+  $("clear").hidden = true;
+  const data = await (await fetch("/api/articles")).json();
+  $("heading").textContent = "Latest articles";
   render(data, "");
 }
 
@@ -103,17 +91,19 @@ async function addArticle(e) {
   const res = await fetch("/api/articles", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ title: $("title").value, content: $("content").value }),
+    body: JSON.stringify({ title: $("title").value, content: $("content").value,
+                           category: $("category").value || "General", author: $("author").value || "Guest Writer" }),
   });
   if (res.ok) {
     $("title").value = ""; $("content").value = "";
-    $("toast").textContent = "Saved ✓";
-    setTimeout(() => $("toast").textContent = "", 2000);
+    $("toast").textContent = "Published ✓";
+    setTimeout(() => $("toast").textContent = "", 2500);
     showAll();
   }
 }
 
 $("q").addEventListener("keydown", e => { if (e.key === "Enter") search(); });
+setMode("keyword");
 showAll();
 </script>
 </body>

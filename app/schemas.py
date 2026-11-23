@@ -8,6 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field
 class ArticleCreate(BaseModel):
     title: str = Field(..., min_length=1, max_length=255)
     content: str = Field(..., min_length=1)
+    category: str = Field("General", max_length=50)
+    author: str = Field("Guest Writer", max_length=100)
 
 
 class ArticleOut(BaseModel):
@@ -16,6 +18,8 @@ class ArticleOut(BaseModel):
     id: int
     title: str
     content: str
+    category: str
+    author: str
     created_at: datetime
 
 

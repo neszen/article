@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Daily Read</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<nav class="nav"><div class="nav-in">
+  <a class="logo" href="/">The Daily<span>.</span>Read</a>
+  <div class="nav-links"><a href="/">Home</a><a href="/#write">Write</a><a href="/docs" target="_blank">API Docs</a></div>
+</div></nav>
+
+<article class="article" id="article"></article>
+
+<footer>The Daily Read · Semantic Search demo with FastAPI + PostgreSQL</footer>
+
+<script src="/static/common.js"></script>
+<script>
+const id = location.pathname.split("/").pop();
+
+async function load() {
+  const res = await fetch(`/api/articles/${id}`);
+  if (!res.ok) {
+    document.getElementById("article").innerHTML = `<a class="back" href="/">← Back to all articles</a><div class="empty"><b>Article not found</b></div>`;
+    return;
+  }
+  const a = await res.json();
+  const st = styleFor(a.category);
+  document.title = `${a.title} · The Daily Read`;
+  const initials = a.author.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
+  const paragraphs = a.content.split(/\n\s*\n/).map(p => `<p>${escapeHtml(p.trim())}</p>`).join("");
+
+  document.getElementById("article").innerHTML = `
+    <a class="back" href="/">← Back to all articles</a>
+    <div class="tag">${escapeHtml(a.category)}</div>
+    <h1>${escapeHtml(a.title)}</h1>
+    <div class="byline"><span class="avatar">${escapeHtml(initials)}</span>
+      <span><b>${escapeHtml(a.author)}</b> · ${fmtDate(a.created_at)} · ${readTime(a.content)}</span></div>
+    <div class="cover" style="background:${st.bg}">${st.emoji}</div>
+    <div class="article-body">${paragraphs}</div>`;
+}
+load();
+</script>
+</body>
+</html>
