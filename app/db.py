@@ -1,5 +1,5 @@
 """Database connection: engine, sessions, and table creation."""
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from app.config import settings
@@ -15,6 +15,8 @@ class Base(DeclarativeBase):
 def init_db() -> None:
     from app import models  # noqa: F401  (registers the tables on Base)
 
+    with engine.begin() as conn:
+        conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))  # turn on pgvector
     Base.metadata.create_all(engine)
 
 

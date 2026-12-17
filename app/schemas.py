@@ -23,6 +23,17 @@ class ArticleOut(BaseModel):
     created_at: datetime
 
 
+class SemanticResult(BaseModel):
+    article: ArticleOut
+    score: float = Field(..., description="Cosine similarity: 1.0 = same meaning, 0 = unrelated")
+
+
+class SemanticSearchResponse(BaseModel):
+    query: str
+    count: int
+    results: List[SemanticResult]
+
+
 class SearchResponse(BaseModel):
     query: str
     count: int

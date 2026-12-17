@@ -14,6 +14,11 @@
 
 <article class="article" id="article"></article>
 
+<section class="related" id="related-wrap" hidden>
+  <h2>Related articles</h2>
+  <p class="sub">🧠 Found with semantic search: these articles are closest in meaning to this one.</p>
+  <div class="grid" id="related"></div>
+</section>
 <footer>The Daily Read · Semantic Search demo with FastAPI + PostgreSQL</footer>
 
 <script src="/static/common.js"></script>
@@ -40,6 +45,12 @@ async function load() {
       <span><b>${escapeHtml(a.author)}</b> · ${fmtDate(a.created_at)} · ${readTime(a.content)}</span></div>
     <div class="cover" style="background:${st.bg}">${st.emoji}</div>
     <div class="article-body">${paragraphs}</div>`;
+
+  const related = await (await fetch(`/api/articles/${id}/related`)).json();
+  if (related.length) {
+    document.getElementById("related").innerHTML = related.map(r => cardHtml({ ...r.article, score: r.score })).join("");
+    document.getElementById("related-wrap").hidden = false;
+  }
 }
 load();
 </script>

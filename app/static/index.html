@@ -20,6 +20,10 @@
       <input id="q" placeholder="Search articles…" autofocus>
       <button onclick="search()">Search</button>
     </div>
+    <div class="modes">
+      <button id="mode-keyword" onclick="setMode('keyword')">🔤 Keyword</button>
+      <button id="mode-semantic" onclick="setMode('semantic')">🧠 Semantic</button>
+    </div>
     <div class="mode-hint" id="hint"></div>
   </div>
 </header>
@@ -46,7 +50,7 @@
 <script src="/static/common.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
-let mode = "keyword";
+let mode = "semantic";
 const HINTS = {
   keyword: "Keyword search finds an article only when the exact words you type are in it.",
   semantic: "Semantic search finds articles by meaning, even when the words are different.",
@@ -54,6 +58,8 @@ const HINTS = {
 
 function setMode(m) {
   mode = m;
+  $("mode-keyword").classList.toggle("active", m === "keyword");
+  $("mode-semantic").classList.toggle("active", m === "semantic");
   $("hint").textContent = HINTS[m];
   if ($("q").value.trim()) search();
 }
@@ -103,7 +109,7 @@ async function addArticle(e) {
 }
 
 $("q").addEventListener("keydown", e => { if (e.key === "Enter") search(); });
-setMode("keyword");
+setMode("semantic");
 showAll();
 </script>
 </body>
